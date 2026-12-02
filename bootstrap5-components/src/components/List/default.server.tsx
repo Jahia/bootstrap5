@@ -3,8 +3,15 @@
  */
 
 /**
- * jmix:list — renders the items of a list, one page of them when a bootstrap5nt:pagination is
- * bound to the list, and the "add content" button in edit mode.
+ * jmix:isAreaList — renders the items of an area, one page of them when a bootstrap5nt:pagination is
+ * bound to it, and the "add content" button in edit mode.
+ *
+ * Registered on areas only, not on jmix:list nor jnt:contentList: the JS engine matches a view on any
+ * supertype or mixin of the node, and asks the JS engine before the JSP engine, so a "default" view on
+ * a generic list type replaces the view of every subtype, even a JSP view of another module on the
+ * exact type (Jahia/javascript-modules#824). On jmix:list this view rendered the child nodes of a
+ * jnt:query instead of its results, and replaced the default view of other modules' lists. Other lists
+ * keep their own view, or the JSP list view of Jahia, which the pager also feeds ("pagerLimits").
  *
  * Port of the 2.x jmix:list "list" view. The JSP view also honoured emptyListMessage and liveOnly,
  * two values other JSP views passed through the moduleMap request variable; that variable does not
@@ -25,12 +32,12 @@ import { applyAreaLimit, getPageItems, readRenderParameters } from "../../utils/
 
 jahiaComponent(
   {
-    nodeType: "jmix:list",
+    nodeType: "jmix:isAreaList",
     componentType: "view",
     name: "default",
     displayName: "List",
-    // Accordions, tabs, carousel... are jmix:list too, and the engine ranks applicable views by priority,
-    // module and name only: at equal priority this generic view could replace their own "default" view.
+    // The engine ranks applicable views by priority, module and name only: the lowest priority lets the
+    // "default" view of a more specific area type win over this generic one.
     priority: -1,
     // 2.x list.properties: paging parameters, and children shown or hidden by visibility conditions
     properties: {

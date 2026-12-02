@@ -3,9 +3,13 @@
  */
 
 /**
- * jnt:contentList — default view used inside bootstrap5nt:tabs Tab.Pane.
+ * jnt:contentList — "hidden.tabPane" view used inside bootstrap5nt:tabs Tab.Pane.
  *
- * When <Render node={listNode} /> is called from the tabs view, Jahia
+ * Not a "default" view: the JS engine matches a view on any supertype and asks the JS engine before
+ * the JSP engine, so a default view here replaced the default view of every jnt:contentList subtype
+ * of other modules (Jahia/javascript-modules#824). The "hidden." prefix keeps it out of the view picker.
+ *
+ * When <Render node={listNode} view="hidden.tabPane" /> is called from the tabs view, Jahia
  * switches currentNode to the contentList. This view then renders all
  * droppable children of that list and exposes AddContentButtons so
  * editors can add content directly to the correct tab panel.
@@ -22,10 +26,8 @@ jahiaComponent(
   {
     nodeType: "jnt:contentList",
     componentType: "view",
-    name: "default",
-    displayName: "Content list",
-    // Generic view: must never win over the "default" view of a more specific type (see List/default).
-    priority: -1,
+    name: "hidden.tabPane",
+    displayName: "Tab panel content",
     // Paging parameters, as the jmix:list view
     properties: {
       "cache.requestParameters": "N-*,filter,begin${currentNode.identifier},end${currentNode.identifier},pagesize${currentNode.identifier}",

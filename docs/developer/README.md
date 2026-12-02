@@ -31,7 +31,7 @@ In addition to the 14 content-editor-visible components, the stack includes:
 
 | Component | Node type | Module | Purpose |
 |-----------|-----------|--------|---------|
-| List | `jmix:list` | `bootstrap5-components` | Generic list renderer: renders child nodes, one page of them when a pagination is bound to the list, and an "add content" button in edit mode. |
+| List | `jmix:isAreaList` | `bootstrap5-components` | Area renderer: renders child nodes, one page of them when a pagination is bound to the list, and an "add content" button in edit mode. |
 | Version | `bootstrap5nt:version` | `bootstrap5-core` | In edit mode, shows the Bootstrap version the page runs. |
 | Privacy Settings Modal | `wemnt:privacySettingsModal` | `bootstrap5-core` | Bootstrap 5 view for the Jahia WEM privacy settings modal. Only relevant when the WEM module is deployed. |
 
