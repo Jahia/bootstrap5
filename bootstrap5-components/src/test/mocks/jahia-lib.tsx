@@ -21,6 +21,8 @@ export function _getComponent(nodeType: string, name = 'default'): RenderFn {
   return fn;
 }
 export function _clearRegistry() { registry.clear(); }
+/** Keys ("nodeType:name") of every view registered so far. */
+export function _getRegisteredKeys(): string[] { return [...registry.keys()]; }
 
 export function jahiaComponent(config: { nodeType: string; name?: string }, fn: RenderFn) {
   registry.set(`${config.nodeType}:${config.name ?? 'default'}`, fn);

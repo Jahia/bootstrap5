@@ -156,7 +156,7 @@ jahiaComponent(
                 aria-labelledby={`tab-btn-${anchorName}`}
                 tabIndex={0}
               >
-                <Render node={listNode} />
+                <Render node={listNode} view="hidden.tabPane" />
               </div>
             );
           })}

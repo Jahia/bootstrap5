@@ -4,8 +4,8 @@ import { makeNode, makeRenderContext, renderFn } from '../helpers';
 import '../../components/List/default.server';
 import '../../components/Tabs/content-list.server';
 
-describe('jmix:list (default view)', () => {
-  const getListFn = () => _getComponent('jmix:list', 'default');
+describe('jmix:isAreaList (default view)', () => {
+  const getListFn = () => _getComponent('jmix:isAreaList', 'default');
 
   function makeItems(count: number, overrides: (i: number) => any = () => ({})) {
     return Array.from({ length: count }, (_, i) => makeNode({ _id: `c${i + 1}`, ...overrides(i) }));
@@ -139,8 +139,8 @@ describe('jmix:list (default view)', () => {
   });
 });
 
-describe('jnt:contentList (default view)', () => {
-  const getFn = () => _getComponent('jnt:contentList', 'default');
+describe('jnt:contentList (hidden.tabPane view)', () => {
+  const getFn = () => _getComponent('jnt:contentList', 'hidden.tabPane');
 
   function makeCtx(children: any[], rcOverrides: any = {}) {
     const ctx = {

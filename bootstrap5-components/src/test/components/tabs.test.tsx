@@ -200,6 +200,12 @@ describe('bootstrap5nt:tabs (default view)', () => {
     expect(container.querySelectorAll('.tab-pane').length).toBe(2);
   });
 
+  test('each panel renders its content list with the dedicated hidden.tabPane view', () => {
+    const ctx = makeTabsCtx([makeContentList('tab-a', 'Tab A')]);
+    const { container } = renderFn(getTabsFn(), {}, ctx);
+    expect(container.querySelector('.tab-pane [data-testid="render-node"]')).toHaveAttribute('data-view', 'hidden.tabPane');
+  });
+
   test('no children → no tabs, no panels', () => {
     const ctx = makeTabsCtx([]);
     const fn = getTabsFn();
