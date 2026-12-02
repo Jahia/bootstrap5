@@ -7,7 +7,7 @@ Version numbers follow `major.minor.patch`: `3.x.x` is the JavaScript/React rewr
 
 ---
 
-## [Unreleased]
+## [3.1.1] — 2026-12-02
 
 ### Fixed
 - **List views of other modules** — a JCR query (`jnt:query`) displays its results again, and a list type of another module that extends `jnt:contentList` or `jmix:list` displays with its own default view again. The 3.x list view applied to every `jmix:list` and the tabs panel view to every `jnt:contentList`, so they replaced these views (the JavaScript engine picks a JavaScript view of a supertype before a JSP view of the exact type, Jahia/javascript-modules#824). The list view now applies to areas only, and the tabs view renders its panels with a dedicated `hidden.tabPane` view.
