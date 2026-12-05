@@ -43,7 +43,19 @@ function getBoundList(node: JCRNodeWrapper, renderContext: unknown): JCRNodeWrap
   }
 }
 
-/** The current request parameters, without the ones the pager rebuilds itself. */
+/**
+ * Request parameters the links keep, and the cached pager varies on: the paging parameters of the
+ * lists of the page, the search parameters, and the list filters.
+ */
+const KEPT_PARAMETER_PREFIXES = ["begin", "end", "pagesize", "src_", "N-"];
+const KEPT_PARAMETER_NAMES = ["filter"];
+const CACHE_REQUEST_PARAMETERS = [...KEPT_PARAMETER_PREFIXES.map((prefix) => `${prefix}*`), ...KEPT_PARAMETER_NAMES].join(",");
+
+function isKeptParameter(name: string): boolean {
+  return KEPT_PARAMETER_NAMES.includes(name) || KEPT_PARAMETER_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
+
+/** The kept request parameters, without the ones the pager rebuilds itself. */
 function otherParameters(request: unknown, excluded: string[]): [string, string][] {
   const result: [string, string][] = [];
   try {
@@ -52,7 +64,7 @@ function otherParameters(request: unknown, excluded: string[]): [string, string]
     const names = req.getParameterNames();
     while (names.hasMoreElements()) {
       const name = String(names.nextElement());
-      if (excluded.includes(name)) continue;
+      if (excluded.includes(name) || !isKeptParameter(name)) continue;
       const value = req.getParameter(name);
       if (value !== null && value !== undefined) result.push([name, String(value)]);
     }
@@ -176,8 +188,8 @@ jahiaComponent(
     componentType: "view",
     name: "default",
     displayName: "Pagination",
-    // The current page comes from the request (2.x pagination.properties)
-    properties: { "cache.requestParameters": "*" },
+    // The current page and the links come from the kept request parameters
+    properties: { "cache.requestParameters": CACHE_REQUEST_PARAMETERS },
   },
   ({
     displayPager = false,
@@ -231,7 +243,7 @@ jahiaComponent(
 
     const { paginationBegin, paginationEnd } = paginationWindow(currentPage, nbPages, nbOfPages);
 
-    // Links keep the other parameters of the request (search terms, filters)
+    // Links keep the other paging, search and filter parameters of the request
     const extraParameters = otherParameters(request, [beginParam(listId), endParam(listId), pageSizeParam(listId)]);
     const buildPageUrl = pageUrlBuilder(buildNodeUrl(mainNode), listId, pageSize, extraParameters);
 

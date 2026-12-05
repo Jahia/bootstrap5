@@ -1,4 +1,4 @@
-import { _setContext, _getComponent, _setServer } from '@jahia/javascript-modules-library';
+import { _setContext, _getComponent, _getComponentConfig, _setServer } from '@jahia/javascript-modules-library';
 import { makeNode, makeRenderContext, renderFn } from '../helpers';
 
 import '../../components/Pagination/default.server';
@@ -138,11 +138,37 @@ describe('bootstrap5nt:pagination (default view)', () => {
   });
 
   test('other request parameters are kept in the links, paging ones are rebuilt', () => {
-    const ctx = makePaginationCtx(makeList(25), { _params: { q: 'a b&c', 'beginlist-1': '10', 'endlist-1': '19', 'pagesizelist-1': '10' } });
+    const ctx = makePaginationCtx(makeList(25), { _params: { 'src_terms[0].term': 'a b&c', 'beginlist-1': '10', 'endlist-1': '19', 'pagesizelist-1': '10' } });
     const { container } = renderFn(getPaginationFn(), { displayPager: true }, ctx);
     const params = linkParams(pageItems(container)[1].querySelector('a'));
-    expect(params.get('q')).toBe('a b&c');
+    expect(params.get('src_terms[0].term')).toBe('a b&c');
     expect(params.getAll('beginlist-1')).toEqual(['0']);
+  });
+
+  test('links keep the search, filter and other paging parameters, and leave out tracking parameters', () => {
+    const ctx = makePaginationCtx(makeList(25), {
+      _params: {
+        'src_terms[0].term': 'R&D team',
+        'N-facet-1': 'jcr:title###Équipe',
+        filter: 'news',
+        'beginother-list': '20',
+        utm_source: 'newsletter',
+        fbclid: 'abc123',
+      },
+    });
+    const { container } = renderFn(getPaginationFn(), { displayPager: true }, ctx);
+    const params = linkParams(pageItems(container)[2].querySelector('a'));
+    expect(params.get('src_terms[0].term')).toBe('R&D team');
+    expect(params.get('N-facet-1')).toBe('jcr:title###Équipe');
+    expect(params.get('filter')).toBe('news');
+    expect(params.get('beginother-list')).toBe('20');
+    expect(params.has('utm_source')).toBe(false);
+    expect(params.has('fbclid')).toBe(false);
+  });
+
+  test('the cached pager varies with the same parameters its links keep', () => {
+    const { properties } = _getComponentConfig('bootstrap5nt:pagination', 'default');
+    expect(properties?.['cache.requestParameters']).toBe('begin*,end*,pagesize*,src_*,N-*,filter');
   });
 
   // ── Advanced settings ──────────────────────────────────────────────────────

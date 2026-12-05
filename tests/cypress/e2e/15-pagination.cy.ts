@@ -85,4 +85,13 @@ describe('Bootstrap5 — Pagination', () => {
         cy.get('.paged-item').first().should('have.attr', 'data-item', '5');
         cy.get('ul.pagination > li.page-item').last().should('have.class', 'disabled');
     });
+
+    it('page links keep the search parameters and leave out tracking parameters', () => {
+        cy.visit(`${pageUrl('pagination-test')}?src_itemsPerPage=2&utm_source=newsletter`);
+        cy.contains('ul.pagination a.page-link', '2').invoke('attr', 'href').then((href) => {
+            const params = new URL(String(href), window.location.origin).searchParams;
+            expect(params.get('src_itemsPerPage')).to.equal('2');
+            expect(params.has('utm_source')).to.equal(false);
+        });
+    });
 });
