@@ -48,6 +48,22 @@ class ModuleDescriptorsTest {
         return new String(Files.readAllBytes(RESOURCES.resolve(file)), StandardCharsets.UTF_8);
     }
 
+    private static final Path VIEWS = Paths.get("src", "main", "resources");
+
+    private static String readView(String file) throws IOException {
+        return new String(Files.readAllBytes(VIEWS.resolve(file)), StandardCharsets.UTF_8);
+    }
+
+    private static Set<String> cacheRequestParameters(String propertiesFile) throws IOException {
+        Matcher m = Pattern.compile("(?m)^cache\\.requestParameters=(.*)$").matcher(readView(propertiesFile));
+        assertTrue(m.find(), "no cache.requestParameters in " + propertiesFile);
+        Set<String> parameters = new TreeSet<>();
+        for (String parameter : m.group(1).split(",")) {
+            parameters.add(parameter.trim());
+        }
+        return parameters;
+    }
+
     private static Set<String> definedTypes(String cnd) {
         Set<String> types = new HashSet<>();
         Matcher m = Pattern.compile("(?m)^\\[([a-zA-Z0-9]+:[a-zA-Z0-9_]+)\\]").matcher(cnd);
@@ -135,5 +151,27 @@ class ModuleDescriptorsTest {
             case "void": return void.class;
             default: return Class.forName(name);
         }
+    }
+
+    @Test
+    void paginationCacheVariesWithTheParametersItsLinksKeep() throws IOException {
+        String jsp = readView("bootstrap5nt_pagination/html/pagination.jsp");
+        Set<String> kept = new TreeSet<>();
+        Matcher prefixes = Pattern.compile("fn:startsWith\\(extraParam\\.key, '([^']+)'\\)").matcher(jsp);
+        while (prefixes.find()) {
+            kept.add(prefixes.group(1) + "*");
+        }
+        Matcher names = Pattern.compile("extraParam\\.key eq '([^']+)'").matcher(jsp);
+        while (names.find()) {
+            kept.add(names.group(1));
+        }
+        assertEquals(new TreeSet<>(Arrays.asList("begin*", "end*", "pagesize*", "src_*", "N-*", "filter")), kept);
+        assertEquals(kept, cacheRequestParameters("bootstrap5nt_pagination/html/pagination.properties"));
+    }
+
+    @Test
+    void navbarLoginCacheVariesWithTheLoginResult() throws IOException {
+        assertEquals(Collections.singleton("loginError"),
+                cacheRequestParameters("bootstrap5nt_navbar/html/navbar.hidden.login.properties"));
     }
 }

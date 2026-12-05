@@ -86,8 +86,9 @@
 
                 <nav aria-label="Pagination">
                 <ul class="pagination ${layout} ${align}">
-                    <%-- All current URL params are forwarded to keep search/filter state; only pagination-specific
-                         params (beginid, endid, pagesizeid, and src_* for search mode) are excluded and rebuilt --%>
+                    <%-- The paging, search (src_*) and list filter (N-*, filter) params of the request are forwarded to keep
+                         search/filter state, as listed in pagination.properties; the params of this pager (beginid, endid,
+                         pagesizeid, and src_* for search mode) are rebuilt --%>
                     <c:url value="${searchUrl}" var="previousUrl" context="/">
                         <c:param name="${beginid}" value="${(moduleMap.currentPage-2) * moduleMap.pageSize }"/>
                         <c:param name="${endid}" value="${ (moduleMap.currentPage-1)*moduleMap.pageSize-1}"/>
@@ -95,14 +96,15 @@
                         <c:if test="${not empty param}">
                             <c:set var="emptyContent" value="false"/>
                             <c:forEach items="${param}" var="extraParam">
+                                <c:set var="keptParam" value="${fn:startsWith(extraParam.key, 'begin') or fn:startsWith(extraParam.key, 'end') or fn:startsWith(extraParam.key, 'pagesize') or fn:startsWith(extraParam.key, 'src_') or fn:startsWith(extraParam.key, 'N-') or extraParam.key eq 'filter'}"/>
                                 <c:choose>
                                     <c:when test="${not empty moduleMap.displaySearchParams}">
-                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_')}">
+                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_') and keptParam}">
                                             <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                         </c:if>
                                     </c:when>
                                     <c:otherwise>
-                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid}">
+                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and keptParam}">
                                             <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                         </c:if>
                                     </c:otherwise>
@@ -144,14 +146,15 @@
                                 <c:param name="${pagesizeid}" value="${moduleMap.pageSize}"/>
                                 <c:if test="${not empty param}">
                                     <c:forEach items="${param}" var="extraParam">
+                                        <c:set var="keptParam" value="${fn:startsWith(extraParam.key, 'begin') or fn:startsWith(extraParam.key, 'end') or fn:startsWith(extraParam.key, 'pagesize') or fn:startsWith(extraParam.key, 'src_') or fn:startsWith(extraParam.key, 'N-') or extraParam.key eq 'filter'}"/>
                                         <c:choose>
                                             <c:when test="${not empty moduleMap.displaySearchParams}">
-                                                <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_')}">
+                                                <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_') and keptParam}">
                                                     <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                                 </c:if>
                                             </c:when>
                                             <c:otherwise>
-                                                <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid}">
+                                                <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and keptParam}">
                                                     <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                                 </c:if>
                                             </c:otherwise>
@@ -176,14 +179,15 @@
                         <c:param name="${pagesizeid}" value="${moduleMap.pageSize}"/>
                         <c:if test="${not empty param}">
                             <c:forEach items="${param}" var="extraParam">
+                                <c:set var="keptParam" value="${fn:startsWith(extraParam.key, 'begin') or fn:startsWith(extraParam.key, 'end') or fn:startsWith(extraParam.key, 'pagesize') or fn:startsWith(extraParam.key, 'src_') or fn:startsWith(extraParam.key, 'N-') or extraParam.key eq 'filter'}"/>
                                 <c:choose>
                                     <c:when test="${not empty moduleMap.displaySearchParams}">
-                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_')}">
+                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and !fn:startsWith(extraParam.key, 'src_') and keptParam}">
                                             <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                         </c:if>
                                     </c:when>
                                     <c:otherwise>
-                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid}">
+                                        <c:if test="${extraParam.key ne beginid and extraParam.key ne endid and extraParam.key ne pagesizeid and keptParam}">
                                             <c:param name="${extraParam.key}" value="${extraParam.value}"/>
                                         </c:if>
                                     </c:otherwise>
