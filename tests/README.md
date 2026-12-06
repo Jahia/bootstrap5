@@ -88,6 +88,19 @@ deterministic run order — **01** sets up the site, **99** tears it down.
 > site already in place, the `before` hooks will fail. Run the full suite first, or re-run
 > `01-Tests.cy.ts` manually after a teardown.
 
+### With Docker (as in CI)
+
+```bash
+mvn clean install            # at the root of the repository
+cd tests
+bash ci.build.sh             # copies the built jars to assets/ and writes assets/provisioning.yml
+bash ci.startup.sh           # starts Jahia, provisions the jars and runs the suite (env.run.sh)
+```
+
+`ci.build.sh` writes `assets/provisioning.yml` from the jars it finds, so the manifest always names
+the version that was built. It installs `skins`, then `bootstrap5-core`, `bootstrap5-components` and
+`bootstrap5-templates-starter`.
+
 ### Generating the HTML report
 
 After a headless run:
@@ -261,6 +274,13 @@ Link schemes, carousel defaults, and escaping in views that `12-escaping` does n
 - Page `<title>` in the sticky-footer template
 
 > Choicelist properties with a value constraint (for example figure `captionAlignment`) are rejected by the JCR when set to an arbitrary value, so they are not exercised with payloads.
+
+### 15 — Pagination (`15-pagination.cy.ts`)
+A `bootstrap5nt:pagination` bound to a list of 5 texts, 2 per page.
+
+- One pager entry per page, the first one current; "previous" disabled on the first page and "next" on the last
+- Each page shows its own items, and following a page link marks that page current
+- Page links keep the search parameters (`src_*`) of the request and leave out other parameters, such as `utm_source`
 
 ### 99 — Teardown (`99-teardown.cy.ts`)
 Deletes the `bootstrap5test` site to leave the Jahia instance in a clean state.
