@@ -275,6 +275,13 @@ Link schemes, carousel defaults, and escaping in views that `12-escaping` does n
 
 > Choicelist properties with a value constraint (for example figure `captionAlignment`) are rejected by the JCR when set to an arbitrary value, so they are not exercised with payloads.
 
+### 15 — Pagination (`15-pagination.cy.ts`)
+A `bootstrap5nt:pagination` bound to a list of 5 texts, 2 per page.
+
+- One pager entry per page, the first one current; "previous" disabled on the first page and "next" on the last
+- Each page shows its own items, and following a page link marks that page current
+- Page links keep the search parameters (`src_*`) of the request and leave out other parameters, such as `utm_source`
+
 ### 99 — Teardown (`99-teardown.cy.ts`)
 Deletes the `bootstrap5test` site to leave the Jahia instance in a clean state.
 
