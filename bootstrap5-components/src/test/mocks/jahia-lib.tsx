@@ -41,7 +41,7 @@ export function useServerContext() { return _ctx; }
 export function Area({ name, nodeType }: { name?: string; nodeType?: string }) {
   return <div data-testid="area" data-area-name={name} data-nodetype={nodeType} />;
 }
-export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, parameters }: { name?: string; parent?: any; nodeType?: string; readOnly?: boolean | string; numberOfItems?: number; parameters?: Record<string, string> }) {
+export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, parameters, view }: { name?: string; parent?: any; nodeType?: string; readOnly?: boolean | string; numberOfItems?: number; parameters?: Record<string, string>; view?: string }) {
   return (
     <div
       data-testid="area"
@@ -52,6 +52,7 @@ export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, 
       data-read-only={readOnly === undefined ? undefined : String(readOnly)}
       data-limit={numberOfItems}
       data-render-limit={parameters?.bootstrap5ListLimit}
+      data-view={view}
     />
   );
 }

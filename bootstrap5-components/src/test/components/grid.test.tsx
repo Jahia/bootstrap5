@@ -146,12 +146,15 @@ describe('bootstrap5nt:grid (default view)', () => {
     // the editing limit, and the limit the list view applies when rendering
     expect(limited).toHaveAttribute('data-limit', '3');
     expect(limited).toHaveAttribute('data-render-limit', '3');
+    // the list view that applies it, also to a plain content list
+    expect(limited).toHaveAttribute('data-view', 'hidden.areaList');
   });
 
   test('listLimit "-1" or no mixin → no limit', () => {
     const ctx = makeGridCtx({ _nodeTypes: ['bootstrap5mix:predefinedGrid', 'bootstrap5mix:listLimit'] });
     const { container } = renderFn(getGridFn(), { grid: '12', listLimit: '-1' }, ctx);
     expect(container.querySelector('[data-testid="area"]')).not.toHaveAttribute('data-limit');
+    expect(container.querySelector('[data-testid="area"]')).not.toHaveAttribute('data-view');
   });
 
   // ── createAbsoluteAreas ────────────────────────────────────────────────────
@@ -208,6 +211,7 @@ describe('bootstrap5nt:grid (default view)', () => {
     const { container } = renderFn(getGridFn(), { grid: '12', level: '0', listLimit: '5' }, ctx);
     expect(container.querySelector('[data-testid="area"]')).toHaveAttribute('data-limit', '5');
     expect(container.querySelector('[data-testid="area"]')).toHaveAttribute('data-render-limit', '5');
+    expect(container.querySelector('[data-testid="area"]')).toHaveAttribute('data-view', 'hidden.areaList');
   });
 
   test('predefinedGrid "4_8" → smaller first → areas "side","main"', () => {
