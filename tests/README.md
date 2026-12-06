@@ -88,6 +88,19 @@ deterministic run order — **01** sets up the site, **99** tears it down.
 > site already in place, the `before` hooks will fail. Run the full suite first, or re-run
 > `01-Tests.cy.ts` manually after a teardown.
 
+### With Docker (as in CI)
+
+```bash
+mvn clean install            # at the root of the repository
+cd tests
+bash ci.build.sh             # copies the built jars to assets/ and writes assets/provisioning.yml
+bash ci.startup.sh           # starts Jahia, provisions the jars and runs the suite (env.run.sh)
+```
+
+`ci.build.sh` writes `assets/provisioning.yml` from the jars it finds, so the manifest always names
+the version that was built. It installs `skins`, then `bootstrap5-core`, `bootstrap5-components` and
+`bootstrap5-templates-starter`.
+
 ### Generating the HTML report
 
 After a headless run:

@@ -1,6 +1,7 @@
 artifacts
 assets/*.jar
 assets/*.tgz
+assets/provisioning.yml
 build-dependencies
 coverage
 cypress/videos
