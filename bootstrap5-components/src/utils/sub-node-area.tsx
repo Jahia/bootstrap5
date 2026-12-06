@@ -16,10 +16,19 @@ interface SubNodeAreaProps {
 /** Render parameter through which an area tells its list view how many items to display. */
 export const AREA_LIMIT_PARAMETER = "bootstrap5ListLimit";
 
-/** Properties shared by every area that limits its number of items. */
+/**
+ * View of jnt:contentList that renders an area list and applies the limit the area passes. Jahia's
+ * JSP list view, which renders a plain content list otherwise, ignores render parameters.
+ */
+export const AREA_LIST_VIEW = "hidden.areaList";
+
+/**
+ * Properties shared by every area that limits its number of items: the editing limit, the limit as a
+ * render parameter, and the list view that applies it.
+ */
 export function limitProps(numberOfItems: number | undefined) {
   return numberOfItems !== undefined && numberOfItems > 0
-    ? { numberOfItems, parameters: { [AREA_LIMIT_PARAMETER]: String(numberOfItems) } }
+    ? { numberOfItems, view: AREA_LIST_VIEW, parameters: { [AREA_LIMIT_PARAMETER]: String(numberOfItems) } }
     : {};
 }
 

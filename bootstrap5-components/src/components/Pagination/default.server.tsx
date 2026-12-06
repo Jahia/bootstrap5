@@ -13,11 +13,20 @@ import { buildNodeUrl, jahiaComponent, server, useServerContext } from "@jahia/j
 import type { JCRNodeWrapper } from "org.jahia.services.content";
 import { useTranslation } from "react-i18next";
 import {
-  beginParam, endParam, getListItems, pageSizeParam, pagerAttribute, toCount, toRequestPageSize,
+  beginParam, endParam, getListItems, listBeginAttribute, listEndAttribute, pageRange, pageSizeParam,
+  toCount, toRequestPageSize, type PageRange,
 } from "../../utils/pager.js";
 
+/** A java.util.Map or java.util.Collection created or read through GraalVM host access. */
+interface JavaContainer {
+  get(key: unknown): unknown;
+  put(key: unknown, value: unknown): unknown;
+  add(value: unknown): boolean;
+  addAll(values: unknown): boolean;
+}
+
 /** GraalVM host access: Java.type("java.util.HashMap") returns the Java class. */
-declare const Java: { type(className: string): new () => { put(key: string, value: unknown): unknown } };
+declare const Java: { type(className: string): new () => JavaContainer };
 
 type ServerContext = ReturnType<typeof useServerContext>;
 
@@ -43,7 +52,19 @@ function getBoundList(node: JCRNodeWrapper, renderContext: unknown): JCRNodeWrap
   }
 }
 
-/** The current request parameters, without the ones the pager rebuilds itself. */
+/**
+ * Request parameters the links keep, and the cached pager varies on: the paging parameters of the
+ * lists of the page, the search parameters, and the list filters.
+ */
+const KEPT_PARAMETER_PREFIXES = ["begin", "end", "pagesize", "src_", "N-"];
+const KEPT_PARAMETER_NAMES = ["filter"];
+const CACHE_REQUEST_PARAMETERS = [...KEPT_PARAMETER_PREFIXES.map((prefix) => `${prefix}*`), ...KEPT_PARAMETER_NAMES].join(",");
+
+function isKeptParameter(name: string): boolean {
+  return KEPT_PARAMETER_NAMES.includes(name) || KEPT_PARAMETER_PREFIXES.some((prefix) => name.startsWith(prefix));
+}
+
+/** The kept request parameters, without the ones the pager rebuilds itself. */
 function otherParameters(request: unknown, excluded: string[]): [string, string][] {
   const result: [string, string][] = [];
   try {
@@ -52,7 +73,7 @@ function otherParameters(request: unknown, excluded: string[]): [string, string]
     const names = req.getParameterNames();
     while (names.hasMoreElements()) {
       const name = String(names.nextElement());
-      if (excluded.includes(name)) continue;
+      if (excluded.includes(name) || !isKeptParameter(name)) continue;
       const value = req.getParameter(name);
       if (value !== null && value !== undefined) result.push([name, String(value)]);
     }
@@ -83,23 +104,51 @@ function resolvePageSize(
 }
 
 /**
- * Tell the list, when it renders after the pager, how many items a page holds: through this
- * module's own request attribute, and through "pagerLimits", the map Jahia's JSP list views
- * read (a list of another module bound to this pager is then limited the same way as in 2.x)
+ * Keeps request attributes with the cached pager: when the pager is served from the cache, Jahia's
+ * cache filter sets them again, so the list rendered after it still gets its page.
  */
-function publishPagerLimits(request: unknown, listId: string, pageSize: number, begin: number): void {
+function keepWithCachedFragment(request: unknown, names: string[]): void {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const moduleMap = (request as any).getAttribute("moduleMap") as JavaContainer | null;
+    if (moduleMap === null || moduleMap === undefined) return;
+    const kept = new (Java.type("java.util.ArrayList"))();
+    const previous = moduleMap.get("requestAttributesToCache");
+    if (previous !== null && previous !== undefined) kept.addAll(previous);
+    for (const name of names) kept.add(name);
+    moduleMap.put("requestAttributesToCache", kept);
+  } catch {
+    // the list then follows the URL parameters when the pager comes from the cache
+  }
+}
+
+/**
+ * Tell the list, when it renders after the pager, which items the page holds: through the
+ * begin_{listId} / end_{listId} request attributes of Jahia's pager, which Jahia's JSP list view
+ * and this module's list views read, and through "pagerLimits", the map 2.x also filled.
+ */
+function publishPageRange(request: unknown, listId: string, range: PageRange): void {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const req = request as any;
-    req.setAttribute(pagerAttribute(listId), String(pageSize));
-    let pagerLimits = req.getAttribute("pagerLimits");
+    req.setAttribute(listBeginAttribute(listId), range.begin);
+    req.setAttribute(listEndAttribute(listId), range.end);
+  } catch {
+    // the list then only follows the URL parameters
+    return;
+  }
+  keepWithCachedFragment(request, [listBeginAttribute(listId), listEndAttribute(listId)]);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const req = request as any;
+    let pagerLimits = req.getAttribute("pagerLimits") as JavaContainer | null;
     if (pagerLimits === null || pagerLimits === undefined) {
       pagerLimits = new (Java.type("java.util.HashMap"))();
       req.setAttribute("pagerLimits", pagerLimits);
     }
-    pagerLimits.put(listId, begin + pageSize - 1);
+    pagerLimits.put(listId, range.end);
   } catch {
-    // the list then only follows the URL parameters
+    // only lists that read "pagerLimits" need it
   }
 }
 
@@ -176,8 +225,8 @@ jahiaComponent(
     componentType: "view",
     name: "default",
     displayName: "Pagination",
-    // The current page comes from the request (2.x pagination.properties)
-    properties: { "cache.requestParameters": "*" },
+    // The current page and the links come from the kept request parameters
+    properties: { "cache.requestParameters": CACHE_REQUEST_PARAMETERS },
   },
   ({
     displayPager = false,
@@ -215,13 +264,13 @@ jahiaComponent(
     const defaultPageSize = advancedPagination ? Number(configuredPageSize ?? 10) : 10;
     const editPageSize = advancedPagination ? Number(configuredNbOfPagesInEdit ?? 100) : 100;
     const pageSize = resolvePageSize(request, listId, isEditMode, defaultPageSize, editPageSize);
-    const begin = toCount(request.getParameter(beginParam(listId))) ?? 0;
-
-    publishPagerLimits(request, listId, pageSize, begin);
-
     const total = getListItems(boundList).length;
+    const range = pageRange(toCount(request.getParameter(beginParam(listId))) ?? 0, pageSize, total);
+
+    publishPageRange(request, listId, range);
+
     const nbPages = Math.ceil(total / pageSize);
-    const currentPage = Math.min(Math.max(1, Math.floor(begin / pageSize) + 1), Math.max(1, nbPages));
+    const currentPage = Math.min(Math.floor(range.begin / pageSize) + 1, Math.max(1, nbPages));
 
     if (!displayPager || total === 0 || nbPages === 0) return placeholder;
 
@@ -231,7 +280,7 @@ jahiaComponent(
 
     const { paginationBegin, paginationEnd } = paginationWindow(currentPage, nbPages, nbOfPages);
 
-    // Links keep the other parameters of the request (search terms, filters)
+    // Links keep the other paging, search and filter parameters of the request
     const extraParameters = otherParameters(request, [beginParam(listId), endParam(listId), pageSizeParam(listId)]);
     const buildPageUrl = pageUrlBuilder(buildNodeUrl(mainNode), listId, pageSize, extraParameters);
 

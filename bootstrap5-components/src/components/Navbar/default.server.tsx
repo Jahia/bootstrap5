@@ -934,7 +934,7 @@ jahiaComponent(
     properties: {
       "cache.mainResource": "true",
       "cache.perUser": "true",
-      "cache.requestParameters": "loginError,username",
+      "cache.requestParameters": "loginError",
     },
   },
   (_props: Record<string, unknown>) => {

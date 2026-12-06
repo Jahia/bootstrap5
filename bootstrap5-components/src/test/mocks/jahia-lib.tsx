@@ -3,14 +3,17 @@
  * - jahiaComponent(config, fn) stores fn in a registry
  * - _setContext(ctx) sets what useServerContext() returns
  * - _getComponent(nodeType, name) retrieves a registered fn
+ * - _getComponentConfig(nodeType, name) retrieves the config it was registered with
  * - Area, RenderChildren, Render, AddResources render identifiable test divs
  * - getChildNodes(node) returns node._children ?? []
  */
 import React from 'react';
 
 type RenderFn = (props: any, ctx?: any) => React.ReactNode;
+type ComponentConfig = { nodeType: string; name?: string; properties?: Record<string, string> };
 
 const registry = new Map<string, RenderFn>();
+const configs = new Map<string, ComponentConfig>();
 let _ctx: any = {};
 
 export function _setContext(ctx: any) { _ctx = ctx; }
@@ -20,19 +23,25 @@ export function _getComponent(nodeType: string, name = 'default'): RenderFn {
   if (!fn) throw new Error(`No component registered for ${nodeType}:${name}`);
   return fn;
 }
-export function _clearRegistry() { registry.clear(); }
+export function _getComponentConfig(nodeType: string, name = 'default'): ComponentConfig {
+  const config = configs.get(`${nodeType}:${name}`);
+  if (!config) throw new Error(`No component registered for ${nodeType}:${name}`);
+  return config;
+}
+export function _clearRegistry() { registry.clear(); configs.clear(); }
 /** Keys ("nodeType:name") of every view registered so far. */
 export function _getRegisteredKeys(): string[] { return [...registry.keys()]; }
 
-export function jahiaComponent(config: { nodeType: string; name?: string }, fn: RenderFn) {
+export function jahiaComponent(config: ComponentConfig, fn: RenderFn) {
   registry.set(`${config.nodeType}:${config.name ?? 'default'}`, fn);
+  configs.set(`${config.nodeType}:${config.name ?? 'default'}`, config);
 }
 export function useServerContext() { return _ctx; }
 
 export function Area({ name, nodeType }: { name?: string; nodeType?: string }) {
   return <div data-testid="area" data-area-name={name} data-nodetype={nodeType} />;
 }
-export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, parameters }: { name?: string; parent?: any; nodeType?: string; readOnly?: boolean | string; numberOfItems?: number; parameters?: Record<string, string> }) {
+export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, parameters, view }: { name?: string; parent?: any; nodeType?: string; readOnly?: boolean | string; numberOfItems?: number; parameters?: Record<string, string>; view?: string }) {
   return (
     <div
       data-testid="area"
@@ -43,6 +52,7 @@ export function AbsoluteArea({ name, parent, nodeType, readOnly, numberOfItems, 
       data-read-only={readOnly === undefined ? undefined : String(readOnly)}
       data-limit={numberOfItems}
       data-render-limit={parameters?.bootstrap5ListLimit}
+      data-view={view}
     />
   );
 }

@@ -17,10 +17,33 @@ export const endParam = (listId: string) => `end${listId}`;
 export const pageSizeParam = (listId: string) => `pagesize${listId}`;
 
 /**
- * Request attribute through which a pager rendered before its list tells it the page size, so the
- * first page is limited even when the URL carries no paging parameter yet.
+ * Request attributes through which a pager rendered before its list tells it which items to display,
+ * so the first page is limited even when the URL carries no paging parameter yet. They are the ones
+ * Jahia's JSP pager (template:initPager) sets and Jahia's JSP list view reads: begin_{listId} and
+ * end_{listId}, the indexes of the first and the last item of the page.
  */
-export const pagerAttribute = (listId: string) => `bootstrap5.pager.pagesize.${listId}`;
+export const listBeginAttribute = (listId: string) => `begin_${listId}`;
+export const listEndAttribute = (listId: string) => `end_${listId}`;
+
+/** Indexes of the first and the last item of a page (the last one may be past the end of the list). */
+export interface PageRange {
+  begin: number;
+  end: number;
+}
+
+/**
+ * The items of the page that starts at `begin`, as template:initPager computes them: the first page
+ * when the whole list fits in one page, the last page when `begin` is past the end of the list.
+ */
+export function pageRange(begin: number, pageSize: number, total: number): PageRange {
+  let first = begin;
+  if (total <= pageSize) {
+    first = 0;
+  } else if (begin >= total) {
+    first = (Math.ceil(total / pageSize) - 1) * pageSize;
+  }
+  return { begin: first, end: first + pageSize - 1 };
+}
 
 /** Parses a request parameter as a non-negative integer; undefined when absent or invalid. */
 export function toCount(value: unknown): number | undefined {
@@ -128,17 +151,20 @@ interface PagingRequest {
 }
 
 /**
- * The items of the page being displayed: the URL parameters written by the pager, or, on the first
- * page, the page size a pager rendered before the list left in the request. Without a pager every
- * item is returned.
+ * The items of the page being displayed: the range a pager rendered before the list left in the
+ * request (also restored when the pager comes from the cache), otherwise the URL parameters the
+ * pager wrote. Without a pager every item is returned.
  */
 export function getPageItems(listNode: JCRNodeWrapper, request: PagingRequest): JCRNodeWrapper[] {
   const listId = listNode.getIdentifier();
   const items = getListItems(listNode);
+  const rangeBegin = toCount(request.getAttribute(listBeginAttribute(listId)));
+  const rangeEnd = toCount(request.getAttribute(listEndAttribute(listId)));
+  if (rangeBegin !== undefined && rangeEnd !== undefined) return items.slice(rangeBegin, rangeEnd + 1);
+
   const begin = toCount(request.getParameter(beginParam(listId))) ?? 0;
-  // The URL value is capped; the attribute is set by the pager, which already applied its own cap
-  const pageSize = toRequestPageSize(request.getParameter(pageSizeParam(listId)))
-    ?? toCount(request.getAttribute(pagerAttribute(listId)));
-  if (pageSize !== undefined && pageSize > 0) return items.slice(begin, begin + pageSize);
+  // The URL value is capped
+  const pageSize = toRequestPageSize(request.getParameter(pageSizeParam(listId)));
+  if (pageSize !== undefined) return items.slice(begin, begin + pageSize);
   return begin > 0 ? items.slice(begin) : items;
 }

@@ -1,4 +1,4 @@
-import { _setContext, _getComponent } from '@jahia/javascript-modules-library';
+import { _setContext, _getComponent, _getComponentConfig } from '@jahia/javascript-modules-library';
 import { makeNode, makeRenderContext, makeLocale, makeUrlGen, renderFn } from '../helpers';
 
 import '../../components/Navbar/default.server';
@@ -228,6 +228,13 @@ describe('bootstrap5nt:navbar (default view)', () => {
     const fn = getNavbarFn();
     const { container } = renderFn(fn, {}, ctx);
     expect(container.querySelector('.modal .alert-danger')).toBeInTheDocument();
+  });
+
+  test('the cached navbar varies with the page, the user and the login result', () => {
+    const { properties } = _getComponentConfig('bootstrap5nt:navbar', 'default');
+    expect(properties?.['cache.mainResource']).toBe('true');
+    expect(properties?.['cache.perUser']).toBe('true');
+    expect(properties?.['cache.requestParameters']).toBe('loginError');
   });
 
   test('failed login → modal carries the reopen marker and the script has no node identifier', () => {

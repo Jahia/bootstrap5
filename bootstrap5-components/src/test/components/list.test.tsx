@@ -1,7 +1,8 @@
-import { _setContext, _getComponent } from '@jahia/javascript-modules-library';
+import { _setContext, _getComponent, _getComponentConfig } from '@jahia/javascript-modules-library';
 import { makeNode, makeRenderContext, renderFn } from '../helpers';
 
 import '../../components/List/default.server';
+import '../../components/List/area-list.server';
 import '../../components/Tabs/content-list.server';
 
 describe('jmix:isAreaList (default view)', () => {
@@ -61,10 +62,31 @@ describe('jmix:isAreaList (default view)', () => {
     expect(renderedIds(container)).toEqual(['c7']);
   });
 
-  test('page size left in the request by a pager rendered before → first page limited', () => {
-    const ctx = makeListCtx(makeItems(7), { _attributes: { 'bootstrap5.pager.pagesize.list-1': '2' } });
+  test('page left in the request by a pager rendered before → first page limited', () => {
+    const ctx = makeListCtx(makeItems(7), { _attributes: { 'begin_list-1': 0, 'end_list-1': 1 } });
     const { container } = renderFn(getListFn(), {}, ctx);
     expect(renderedIds(container)).toEqual(['c1', 'c2']);
+  });
+
+  test('page left in the request → wins over the URL parameters', () => {
+    const ctx = makeListCtx(makeItems(7), {
+      _params: { 'beginlist-1': '0', 'pagesizelist-1': '7' },
+      _attributes: { 'begin_list-1': 2, 'end_list-1': 3 },
+    });
+    const { container } = renderFn(getListFn(), {}, ctx);
+    expect(renderedIds(container)).toEqual(['c3', 'c4']);
+  });
+
+  test('page past the end of the list → remaining items', () => {
+    const ctx = makeListCtx(makeItems(5), { _attributes: { 'begin_list-1': 4, 'end_list-1': 5 } });
+    const { container } = renderFn(getListFn(), {}, ctx);
+    expect(renderedIds(container)).toEqual(['c5']);
+  });
+
+  test('page of another list in the request → whole list', () => {
+    const ctx = makeListCtx(makeItems(4), { _attributes: { 'begin_other': 0, 'end_other': 0 } });
+    const { container } = renderFn(getListFn(), {}, ctx);
+    expect(renderedIds(container).length).toBe(4);
   });
 
   test('huge pagesize URL parameter is capped to 100 items', () => {
@@ -173,5 +195,56 @@ describe('jnt:contentList (hidden.tabPane view)', () => {
     const { container } = renderFn(getFn(), {}, ctx);
     const ids = Array.from(container.querySelectorAll('[data-testid="render-node"]')).map((n) => n.getAttribute('data-node-id'));
     expect(ids).toEqual(['b']);
+  });
+});
+
+describe('jnt:contentList (hidden.areaList view, asked by an area that limits its items)', () => {
+  const getFn = () => _getComponent('jnt:contentList', 'hidden.areaList');
+  const droppable = (id: string) => makeNode({ _id: id, _nodeTypes: ['jmix:droppableContent'] });
+
+  function makeCtx(children: any[], params: Record<string, string> = {}, rcOverrides: any = {}) {
+    const ctx: any = {
+      currentNode: makeNode({ _id: 'area-1', _children: children, _nodeTypes: ['jnt:contentList'] }),
+      currentResource: { _params: params },
+      renderContext: makeRenderContext(rcOverrides),
+      mainNode: makeNode({ _id: 'page' }),
+    };
+    _setContext(ctx);
+    return ctx;
+  }
+  const renderedIds = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll('[data-testid="render-node"]')).map((n) => n.getAttribute('data-node-id'));
+
+  test('area limit render parameter → plain content list limited to that number of items', () => {
+    const ctx = makeCtx([droppable('a'), droppable('b'), droppable('c')], { bootstrap5ListLimit: '2' });
+    const { container } = renderFn(getFn(), {}, ctx);
+    expect(renderedIds(container)).toEqual(['a', 'b']);
+  });
+
+  test('limit above the number of items → every item', () => {
+    const ctx = makeCtx([droppable('a'), droppable('b')], { bootstrap5ListLimit: '5' });
+    const { container } = renderFn(getFn(), {}, ctx);
+    expect(renderedIds(container)).toEqual(['a', 'b']);
+  });
+
+  test('paged and limited → the limit applies to the page', () => {
+    const ctx = makeCtx(
+      [droppable('a'), droppable('b'), droppable('c'), droppable('d')],
+      { bootstrap5ListLimit: '1' },
+      { _attributes: { 'begin_area-1': 2, 'end_area-1': 3 } },
+    );
+    const { container } = renderFn(getFn(), {}, ctx);
+    expect(renderedIds(container)).toEqual(['c']);
+  });
+
+  test('edit mode → add-content button', () => {
+    const ctx = makeCtx([], { bootstrap5ListLimit: '2' }, { _editMode: true });
+    const { container } = renderFn(getFn(), {}, ctx);
+    expect(container.querySelector('[data-testid="add-content-buttons"]')).toBeInTheDocument();
+  });
+
+  test('cached with the same paging parameters as the list view', () => {
+    expect(_getComponentConfig('jnt:contentList', 'hidden.areaList').properties)
+      .toEqual(_getComponentConfig('jmix:isAreaList', 'default').properties);
   });
 });
